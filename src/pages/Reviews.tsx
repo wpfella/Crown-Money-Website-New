@@ -19,6 +19,7 @@ import {
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { safeJsonLd } from '../utils/security';
+import { TrustpilotWidget } from '../components/TrustpilotWidget';
 
 // Lazy Video Card Component using IntersectionObserver for optimal mobile performance & fast page speed
 const LazyVideoCard = ({ 
@@ -512,6 +513,10 @@ export const Reviews = () => {
               <div className="text-xs uppercase tracking-wider text-gray-300 font-medium">ACL Licensed (388 279)</div>
             </div>
           </motion.div>
+
+          <div className="mt-8 w-full max-w-md mx-auto">
+            <TrustpilotWidget theme="dark" />
+          </div>
         </div>
       </section>
 

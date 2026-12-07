@@ -12,6 +12,7 @@ import { MortgageCalculator } from '../components/MortgageCalculator';
 import { TrustSignals } from '../components/TrustSignals';
 import { Awards } from '../components/Awards';
 import { Testimonials } from '../components/Testimonials';
+import { TrustpilotWidget } from '../components/TrustpilotWidget';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 const faqs = [
@@ -222,6 +223,10 @@ const Hero = () => {
               <CheckCircle size={20} className="text-gold" />
               <span className="text-sm font-medium text-gray-700">Hundreds of debt-free homes</span>
             </div>
+          </div>
+
+          <div className="mt-8 w-full max-w-md mx-auto">
+            <TrustpilotWidget theme="light" />
           </div>
         </motion.div>
       </div>

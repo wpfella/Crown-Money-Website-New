@@ -13,6 +13,7 @@ import {
   sanitizeUrl,
   openSafeExternalResource,
 } from '../utils/security';
+import { TrustpilotWidget } from './TrustpilotWidget';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -382,6 +383,9 @@ const Footer = ({ onBookToggle, onRatesToggle }: { onBookToggle: () => void; onR
             <a href="https://twitter.com/Crown_Money" target="_blank" rel="noopener noreferrer" aria-label="Crown Money on X (Twitter)" className="bg-white/10 p-3 rounded-full hover:bg-gold hover:text-primary transition-all"><Twitter size={20} /></a>
             <a href="https://www.linkedin.com/company/crown-money" target="_blank" rel="noopener noreferrer" aria-label="Crown Money on LinkedIn" className="bg-white/10 p-3 rounded-full hover:bg-gold hover:text-primary transition-all"><Linkedin size={20} /></a>
             <a href="https://www.youtube.com/@crownmoneyAU" target="_blank" rel="noopener noreferrer" aria-label="Crown Money on YouTube" className="bg-white/10 p-3 rounded-full hover:bg-gold hover:text-primary transition-all"><Youtube size={20} /></a>
+          </div>
+          <div className="mb-6">
+            <TrustpilotWidget theme="dark" />
           </div>
           <p className="text-xs text-gray-300 mb-4">
             Crown Money Management is a trading name of Crown Lending Pty. Ltd. (ACN 119 504 862) as trustee for the Crown Lending Unit Trust · ABN 23 389 248 852 · Australian Credit Licence (ACL) Number 388 279 · MFAA Full Member
