@@ -133,12 +133,7 @@ export const About = () => {
         { name: "Jimmy Walker", role: "Sales Support Coordinator", image: "https://storage.googleapis.com/crown_money/Website/About/People/Jimmy.png" },
         { name: "Bec Derksen", role: "Loan Application Concierge", image: "https://storage.googleapis.com/crown_money/Website/About/People/bec%20derksen.png" },
         { name: "Zu Rahman", role: "Loan Application Concierge", image: "https://storage.googleapis.com/crown_money/Website/About/People/Zu_BW.jpg" },
-        { name: "Gale Yabut", role: "Sales Support", image: "https://storage.googleapis.com/crown_money/Website/About/People/GALE%20YABUT.jpg" },
         { name: "Kristine Enriquez", role: "Sales Support", image: "https://storage.googleapis.com/crown_money/Website/About/People/KRISTINE%20Enriquez.jpeg" },
-        { name: "Lyndel Amora", role: "Sales Support", image: "https://storage.googleapis.com/crown_money/Website/About/People/Lyndel%20Amora.png" },
-        { name: "Cess Son", role: "Sales Support", image: "https://storage.googleapis.com/crown_money/Website/About/People/Cess%20Headshot_BW.jpg" },
-        { name: "Klouie Gasper", role: "Sales Support", image: "https://storage.googleapis.com/crown_money/Website/About/People/Klouie%20Gasper.jpeg" },
-        { name: "Clarissa Cabudbod", role: "Sales Support", image: "https://storage.googleapis.com/crown_money/Website/About/People/Headshot_Clarissa_BW.png" },
         { name: "Allona Mayol", role: "Settlements Officer", image: "https://storage.googleapis.com/crown_money/Website/About/People/Allona%20Mayol.jpeg" },
       ]
     },
