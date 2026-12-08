@@ -13,6 +13,7 @@ import { TrustSignals } from '../components/TrustSignals';
 import { Awards } from '../components/Awards';
 import { Testimonials } from '../components/Testimonials';
 import { TrustpilotWidget } from '../components/TrustpilotWidget';
+import { GoogleReviewsWidget } from '../components/GoogleReviewsWidget';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 const faqs = [
@@ -735,6 +736,33 @@ export const Home = () => {
 
       <WhyCrownMoney />
       <Testimonials />
+
+      {/* Live Google Reviews Section */}
+      <section className="py-20 bg-white border-b border-gray-100">
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-5xl font-display font-bold text-primary mb-4">
+              Verified Google Reviews
+            </h2>
+            <p className="text-gray-600 max-w-2xl mx-auto">
+              Read hundreds of 5-star reviews published directly by Australian homeowners on Google.
+            </p>
+          </div>
+          <div className="bg-gray-50 p-6 md:p-8 rounded-3xl shadow-sm border border-gray-100">
+            <GoogleReviewsWidget />
+          </div>
+          <div className="text-center mt-8">
+            <Link
+              to="/reviews"
+              className="inline-flex items-center space-x-2 text-primary font-bold hover:text-gold transition-colors"
+            >
+              <span>See all client reviews & video testimonials</span>
+              <ArrowRight size={18} />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       <FAQSection />
       <Newsletter />
       <FinalCTA />
