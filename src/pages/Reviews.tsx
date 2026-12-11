@@ -248,8 +248,14 @@ export const Reviews = () => {
     }
   ];
 
-  // Video testimonials list with direct Cloud Storage video URLs
+  // Video testimonials list with direct Cloud Storage & local video URLs
   const videoTestimonials = [
+    {
+      title: "Verified 5-Star Trustpilot Client Reviews",
+      url: "/assets/aistudio/wk0c3dtfylg_e431c7d3.mp4",
+      description: "Highlights of verified 5-star Trustpilot reviews from Australian homeowners including Karina L., Wayne K., Stephen F., Richard M., and Paul D.",
+      author: "Trustpilot Verified Clients (4.7 / 5)"
+    },
     {
       title: "Kamani & Scott - Mortgage Freedom Journey",
       url: "https://storage.googleapis.com/crown_money/Video%20Testimonials/riverside_edit_-%20kamani%20%26%20scott_crown_money%20(2).mp4",

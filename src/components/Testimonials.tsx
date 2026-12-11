@@ -109,6 +109,21 @@ export const Testimonials = () => {
               <ChevronRight size={24} />
             </button>
           </div>
+
+          <div className="mt-16 max-w-3xl mx-auto">
+            <div className="bg-[#0B0A1F] rounded-3xl overflow-hidden shadow-2xl border border-primary/15">
+              <video
+                src="/assets/aistudio/wk0c3dtfylg_e431c7d3.mp4"
+                className="w-full aspect-video object-contain bg-[#0B0A1F]"
+                controls
+                playsInline
+                preload="metadata"
+              />
+            </div>
+            <p className="text-center text-xs text-gray-600 mt-3 font-medium">
+              Verified 5-Star Client Reviews on Trustpilot
+            </p>
+          </div>
         </div>
       </div>
     </section>

@@ -67,13 +67,29 @@ export const SuccessStories = () => {
     }
   ];
 
-  const videos = blogsData.map((blog) => ({
-    title: blog.shortTitle,
-    url: blog.videoUrl,
-    description: blog.summary,
-    blogSlug: blog.slug,
-    highlightStat: blog.highlightStat,
-  }));
+  const videos: Array<{
+    title: string;
+    url: string;
+    description: string;
+    blogSlug?: string;
+    highlightStat: string;
+    externalUrl?: string;
+  }> = [
+    {
+      title: "Verified 5-Star Trustpilot Reviews Showcase",
+      url: "/assets/aistudio/wk0c3dtfylg_e431c7d3.mp4",
+      description: "Read real 5-star Trustpilot feedback from Karina L., Wayne K., Stephen F., Richard M., and Paul D. on how Crown Money transformed their mortgage and financial future.",
+      highlightStat: "4.7 / 5 on Trustpilot",
+      externalUrl: "https://www.trustpilot.com/review/crownmoneymanagement.com.au",
+    },
+    ...blogsData.map((blog) => ({
+      title: blog.shortTitle,
+      url: blog.videoUrl,
+      description: blog.summary,
+      blogSlug: blog.slug,
+      highlightStat: blog.highlightStat,
+    })),
+  ];
 
   const reviewSchema = {
     "@context": "https://schema.org",
@@ -267,12 +283,30 @@ export const SuccessStories = () => {
                     </p>
                   </div>
                   <div className="mt-2 pt-4 border-t border-gray-100 flex items-center justify-between">
-                    <Link
-                      to={`/blog/${video.blogSlug}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:text-gold transition-colors"
-                    >
-                      Read Related Blog <ArrowRight size={13} />
-                    </Link>
+                    {video.blogSlug ? (
+                      <Link
+                        to={`/blog/${video.blogSlug}`}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:text-gold transition-colors"
+                      >
+                        Read Related Blog <ArrowRight size={13} />
+                      </Link>
+                    ) : video.externalUrl ? (
+                      <a
+                        href={video.externalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:text-gold transition-colors"
+                      >
+                        View on Trustpilot <ArrowRight size={13} />
+                      </a>
+                    ) : (
+                      <Link
+                        to="/reviews"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:text-gold transition-colors"
+                      >
+                        See All Reviews <ArrowRight size={13} />
+                      </Link>
+                    )}
                     <span className="text-xs text-gold font-bold flex items-center gap-1">
                       <Star size={12} className="fill-current" /> Verified Result
                     </span>
