@@ -76,6 +76,7 @@ export const About = () => {
         { name: "Sam Payne", role: "Financial Strategist", image: "https://storage.googleapis.com/crown_money/Website/About/People/Sam%20Payne2_BW.png" },
         { name: "River Shaw", role: "Financial Strategist", image: "https://storage.googleapis.com/crown_money/Website/About/People/River%20Shaw_Headshot_Square.jpeg" },
         { name: "Sean Arthur", role: "Financial Strategist", image: "https://storage.googleapis.com/crown_money/Website/About/People/Sean%20Arthur_BW.jpeg" },
+        { name: "Richy Bhatia", role: "Financial Strategist", image: "https://storage.googleapis.com/crown_money/Website/About/People/richy-bhatia.png" },
         { name: "Kat Daroczy", role: "Financial Associate", image: "https://storage.googleapis.com/crown_money/Website/About/People/Kat_BW.png" },
         { name: "Anton Ulu", role: "Financial Associate", image: "https://storage.googleapis.com/crown_money/Website/About/People/Anton_BW.jpg" },
         { name: "Ryan Khamram", role: "Financial Associate", image: "https://storage.googleapis.com/crown_money/Website/About/People/Ryan%20Khamram_BW.jpeg" },
