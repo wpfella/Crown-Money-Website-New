@@ -96,7 +96,7 @@ export const organizationSchema = {
   email: 'admin@crown.money',
   taxID: 'ABN 23 389 248 852',
   identifier: 'Australian Credit Licence (ACL) 388 279 | ACN 119 504 862',
-  priceRange: '$0 - $4,950',
+  priceRange: '$0 - $6,950',
   address: {
     '@type': 'PostalAddress',
     streetAddress: 'Level 19, 180 Lonsdale Street',
@@ -132,7 +132,7 @@ const homepageFaqs = [
   },
   {
     question: 'How much does Crown Money cost and how do you get paid?',
-    answer: 'Your initial Discovery & Cash-Flow Strategy Session is 100% free ($0) with zero obligation. When we refinance your mortgage, the lender pays standard broker commission (disclosed in full in your Credit Proposal Disclosure document). Standard loan facility setup fees on our Rate Card include Application ($660), Legal ($500), Valuation ($302.50), Settlement ($150), and Annual Package ($395/yr) where applicable. Custom Money Management & Coaching establishment ranges from $0 to $4,950 depending on household complexity, is only recommended when projected interest savings vastly exceed the fee, and is backed by our 12-Month Debt Reduction Guarantee.',
+    answer: 'Your initial Discovery & Cash-Flow Strategy Session is 100% free ($0) with zero obligation. When we refinance your mortgage, the lender pays standard broker commission (disclosed in full in your Credit Proposal Disclosure document). Standard loan facility setup fees on our Rate Card include Application ($660), Legal ($500), Valuation ($302.50), Settlement ($150), and Annual Package ($395/yr) where applicable. Custom Money Management & Coaching establishment ranges from $0 to $6,950 depending on household complexity, is only recommended when projected interest savings vastly exceed the fee, and is backed by our 12-Month Debt Reduction Guarantee.',
   },
   {
     question: 'Is Crown Money licensed and regulated in Australia?',
@@ -195,7 +195,7 @@ const staticRoutes: Record<string, RouteSeoData> = {
       'On a typical $650,000 Australian mortgage at 6.19% p.a. over 30 years, a homeowner pays $781,720 in bank interest alone—bringing total repayments to $1,431,720. Use our interactive Australian Mortgage Reduction Calculator below to compare a standard 30-year bank schedule against the Crown Money Home Ownership Programme (HOP).',
       'Crown Money Management (Crown Lending Pty Ltd ABN 23 389 248 852, ACN 119 504 862, Australian Credit Licence 388 279) is Australia’s leading mortgage reduction and cash-flow coaching specialist. Founded in 2004 by Scott Parry alongside Partner & Senior Finance Broker Craig Parry, we have helped over 7,000 Australian families cut 40% to 50% off their home loan term and interest without sacrificing their lifestyle.',
       'Our 4-step process combines (1) a free 1-on-1 Discovery & Cash-Flow Audit, (2) a custom 3-Bucket Mortgage & Cash-Diet Structure where 100% of income reduces daily loan interest while annual bills and weekly living allowances are automated, (3) a live Wealth Tracking Dashboard showing your exact debt-free calendar date, and (4) quarterly 90-day personal coaching accountability reviews.',
-      'Your initial Strategy Session is $0 (free, no obligation). Standard brokerage is paid by the lender (disclosed in your Credit Proposal Disclosure), and custom Money Management & Coaching establishment ($0–$4,950 depending on household complexity) is backed by our 12-Month Debt Reduction Guarantee with zero lock-in contracts and zero exit fees. Your bank accounts and loan remain 100% in your own name with regulated Australian banking institutions.',
+      'Your initial Strategy Session is $0 (free, no obligation). Standard brokerage is paid by the lender (disclosed in your Credit Proposal Disclosure), and custom Money Management & Coaching establishment ($0–$6,950 depending on household complexity) is backed by our 12-Month Debt Reduction Guarantee with zero lock-in contracts and zero exit fees. Your bank accounts and loan remain 100% in your own name with regulated Australian banking institutions.',
       'Audited client results across our active Home Ownership Programme portfolio show an average annual principal reduction of $29,327 per year (compared to the $12,000 Australian national average), an average household savings rate of 24% of net income (compared to the 3.7% ABS national household saving ratio), and 1 Crown Money client paying off their mortgage in full every 23 days.',
       'Below are direct answers to the 10 most common questions Australian homeowners ask about Crown Money, offset accounts, fees, licensing, and how to pay off a home loan in 10 to 15 years.',
     ],

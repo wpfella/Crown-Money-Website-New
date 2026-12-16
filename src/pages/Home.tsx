@@ -652,7 +652,7 @@ export const Home = () => {
             <div className="bg-white p-6 rounded-2xl border border-primary/10 shadow-sm">
               <h3 className="text-lg font-display font-bold text-primary mb-2">Transparent Fee Structure</h3>
               <p className="text-sm text-gray-600 leading-relaxed">
-                Initial Discovery & Strategy Session: <strong>$0 (Free)</strong>. Standard mortgage brokerage is paid by the lender (disclosed in your CPD). Custom Money Management & Coaching establishment ranges from <strong>$0 to $4,950</strong>, backed by our 12-Month Guarantee with zero lock-in contracts.
+                Initial Discovery & Strategy Session: <strong>$0 (Free)</strong>. Standard mortgage brokerage is paid by the lender (disclosed in your CPD). Custom Money Management & Coaching establishment ranges from <strong>$0 to $6,950</strong>, backed by our 12-Month Guarantee with zero lock-in contracts.
               </p>
             </div>
             <div className="bg-white p-6 rounded-2xl border border-primary/10 shadow-sm">

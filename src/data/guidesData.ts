@@ -879,7 +879,7 @@ export const guidesData: GuideArticle[] = [
         ],
         [
           '4. Custom Money Management & Coaching Establishment',
-          '$0 to $4,950 (tailored to household complexity)',
+          '$0 to $6,950 (tailored to household complexity)',
           'One-off establishment for custom 3-bucket setup, dashboard, and ongoing 90-day personal coaching',
           'Backed by our 12-Month Debt Reduction Guarantee & zero lock-in contracts'
         ]
@@ -939,7 +939,7 @@ export const guidesData: GuideArticle[] = [
           'Because Australians rightly want to know what a financial service costs before booking a call, we publish our fee framework openly:',
           'First, your initial Discovery & Strategy Session is 100% free ($0) and carries zero obligation. Our strategists build a complete mathematical comparison between your current bank path and our Home Ownership Programme so you can see your projected debt-free date in black and white.',
           'Second, when we act as your finance broker to refinance or structure your home loan, the lender pays us a standard upfront and trail broker commission—the exact dollar amounts of which are disclosed in writing inside your mandatory Credit Proposal Disclosure (CPD) document. Standard lender/facility setup costs on our Rate Card include Application Fee ($660), Legal Fee ($500), Valuation Fee ($302.50), Settlement Fee ($150), and Annual Package Fee ($395/yr) where applicable.',
-          'Third, where you choose to enrol in our ongoing Money Management & Financial Coaching programme, any one-off coaching establishment fee ($0 to $4,950 depending on complexity) is disclosed upfront in writing, is only recommended when your projected interest savings are tens or hundreds of thousands of dollars higher, and is backed by our 12-Month Debt Reduction Guarantee: we guarantee to beat your previous 12-month debt reduction results within your first 12 months on the system, or we refund you. There are zero lock-in contracts and zero Crown Money exit fees.'
+          'Third, where you choose to enrol in our ongoing Money Management & Financial Coaching programme, any one-off coaching establishment fee ($0 to $6,950 depending on complexity) is disclosed upfront in writing, is only recommended when your projected interest savings are tens or hundreds of thousands of dollars higher, and is backed by our 12-Month Debt Reduction Guarantee: we guarantee to beat your previous 12-month debt reduction results within your first 12 months on the system, or we refund you. There are zero lock-in contracts and zero Crown Money exit fees.'
         ]
       },
       {
