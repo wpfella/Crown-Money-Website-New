@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { type Request, type Response, type NextFunction } from 'express';
@@ -184,10 +185,41 @@ function isSafeRelativeRedirect(target: string): boolean {
   return target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/\\');
 }
 
+function resolveListenConfig(isProd: boolean): { port: number; host: string } {
+  const args = process.argv.slice(2);
+  let cliPort: number | undefined;
+  let cliHost: string | undefined;
+
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--port' && args[i + 1]) {
+      const parsed = Number(args[i + 1]);
+      if (Number.isInteger(parsed) && parsed > 0 && parsed < 65536) cliPort = parsed;
+    } else if (args[i].startsWith('--port=')) {
+      const parsed = Number(args[i].split('=')[1]);
+      if (Number.isInteger(parsed) && parsed > 0 && parsed < 65536) cliPort = parsed;
+    } else if (args[i] === '--host' && args[i + 1]) {
+      cliHost = args[i + 1];
+    } else if (args[i].startsWith('--host=')) {
+      cliHost = args[i].split('=')[1];
+    }
+  }
+
+  const envPort = Number(process.env.PORT);
+  const validEnvPort = Number.isInteger(envPort) && envPort > 0 && envPort < 65536 ? envPort : undefined;
+  // In dev mode behind Nginx (:8080), avoid accidentally inheriting Cloud Run's PORT=8080
+  const safeEnvPort = !isProd && validEnvPort === 8080 ? undefined : validEnvPort;
+
+  return {
+    port: cliPort ?? safeEnvPort ?? 3000,
+    host: cliHost || process.env.HOST || '0.0.0.0',
+  };
+}
+
 function startServer() {
   const app = express();
-  const PORT = Number(process.env.PORT) || 3000;
   const isProd = process.env.NODE_ENV === 'production';
+  const { port: PORT, host: HOST } = resolveListenConfig(isProd);
+  const httpServer = http.createServer(app);
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -496,10 +528,15 @@ function startServer() {
   let vitePromise: Promise<ViteDevServer> | null = null;
   function getViteServer(): Promise<ViteDevServer> {
     if (!vitePromise) {
+      const disableHmr = process.env.DISABLE_HMR === 'true';
       vitePromise = import('vite')
         .then(({ createServer }) =>
           createServer({
-            server: { middlewareMode: true },
+            server: {
+              middlewareMode: true,
+              hmr: disableHmr ? false : { server: httpServer },
+              ...(disableHmr ? { ws: false as const } : {}),
+            },
             appType: 'custom',
           })
         )
@@ -642,8 +679,8 @@ function startServer() {
     }
   });
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Crown Money server running on http://0.0.0.0:${PORT}`);
+  httpServer.listen(PORT, HOST, () => {
+    console.log(`Crown Money server running on http://${HOST}:${PORT}`);
     // Pre-warm route metadata and Vite dev server asynchronously right after port 3000 is open
     void getRouteMeta().catch((err) => {
       console.error('Failed to pre-warm route metadata:', err instanceof Error ? err.message : err);
@@ -654,6 +691,19 @@ function startServer() {
       });
     }
   });
+
+  const shutdown = () => {
+    const closeVite = vitePromise
+      ? vitePromise.then((vite) => vite.close()).catch(() => undefined)
+      : Promise.resolve();
+    void closeVite.finally(() => {
+      httpServer.close(() => process.exit(0));
+      setTimeout(() => process.exit(0), 2000).unref();
+    });
+  };
+
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
 }
 
 startServer();
