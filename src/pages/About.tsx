@@ -151,12 +151,6 @@ export const About = () => {
       ]
     },
     {
-      title: "Finance & Accounts",
-      members: [
-        { name: "Mara Arnoco", role: "Bookkeeper", image: "https://storage.googleapis.com/crown_money/Website/About/People/mara-arnoco-headshot.png" },
-      ]
-    },
-    {
       title: "Craig Parry Team",
       members: [
         { name: "Nicola Parry", role: "Office Manager", image: "https://storage.googleapis.com/crown_money/Website/About/People/Nicola%20Parry.png" },
