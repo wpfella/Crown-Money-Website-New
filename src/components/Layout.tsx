@@ -14,6 +14,7 @@ import {
   openSafeExternalResource,
 } from '../utils/security';
 import { TrustpilotWidget } from './TrustpilotWidget';
+import { TurnstileWidget } from './TurnstileWidget';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -460,6 +461,11 @@ const Chatbot = ({ isOpen, setIsOpen }: { isOpen: boolean, setIsOpen: (val: bool
   const [directPhone, setDirectPhone] = useState("");
   const [directHoneypot, setDirectHoneypot] = useState("");
   const [directSubmitted, setDirectSubmitted] = useState(false);
+  const [directError, setDirectError] = useState("");
+  const [isSubmittingDirect, setIsSubmittingDirect] = useState(false);
+  const [chatTurnstileToken, setChatTurnstileToken] = useState("");
+  const [chatTurnstileEnabled, setChatTurnstileEnabled] = useState(false);
+  const [chatTurnstileResetKey, setChatTurnstileResetKey] = useState(0);
 
   // Load history & webhook status on mount
   useEffect(() => {
@@ -562,7 +568,13 @@ const Chatbot = ({ isOpen, setIsOpen }: { isOpen: boolean, setIsOpen: (val: bool
   };
 
   // Send lead details via validated server-side /api/lead proxy
-  const sendLeadToZapier = async (leadName: string, leadEmail: string, leadPhone: string, currentMsgs: { text: string; isBot: boolean }[]) => {
+  const sendLeadToZapier = async (
+    leadName: string,
+    leadEmail: string,
+    leadPhone: string,
+    currentMsgs: { text: string; isBot: boolean }[],
+    token: string
+  ): Promise<boolean> => {
     try {
       const formattedChat = currentMsgs.map(m => `${m.isBot ? 'Bot' : 'User'}: ${m.text}`).join('\n');
       const sourceData = getLeadSourceData();
@@ -573,44 +585,68 @@ const Chatbot = ({ isOpen, setIsOpen }: { isOpen: boolean, setIsOpen: (val: bool
         email: leadEmail,
         phone: leadPhone,
         message: formattedChat,
+        turnstileToken: token,
         ...sourceData
       };
 
-      await fetch('/api/lead', {
+      const response = await fetch('/api/lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
 
+      if (!response.ok) {
+        setChatTurnstileToken('');
+        setChatTurnstileResetKey((k) => k + 1);
+        return false;
+      }
+
       setHasSentWebhook(true);
+      setChatTurnstileToken('');
       safeLocalStorageSet('crown_chat_webhook_sent', 'true');
+      return true;
     } catch (err) {
       console.error('Error sending chatbot lead:', err);
+      setChatTurnstileToken('');
+      setChatTurnstileResetKey((k) => k + 1);
+      return false;
     }
   };
 
   // Monitor messages for auto-extraction
   useEffect(() => {
     if (messages.length === 0 || hasSentWebhook) return;
+    if (chatTurnstileEnabled && !chatTurnstileToken) return;
 
     const { name, email, phone } = extractContactDetails(messages);
     if (name && email && phone) {
-      sendLeadToZapier(name, email, phone, messages);
-      
-      // Post system confirmation to user
-      setMessages(prev => [...prev, {
-        text: `✨ **System Notification:** Thank you, ${name}! I've successfully sent your details (Email: ${email}, Phone: ${phone}) to our strategy specialists, along with our discussion context. We will be in touch shortly!`,
-        isBot: true
-      }]);
+      let active = true;
+      sendLeadToZapier(name, email, phone, messages, chatTurnstileToken).then((ok) => {
+        if (!active || !ok) return;
+        // Post system confirmation to user only after verified submission succeeds
+        setMessages(prev => [...prev, {
+          text: `✨ **System Notification:** Thank you, ${name}! I've successfully sent your details (Email: ${email}, Phone: ${phone}) to our strategy specialists, along with our discussion context. We will be in touch shortly!`,
+          isBot: true
+        }]);
+      });
+      return () => {
+        active = false;
+      };
     }
-  }, [messages, hasSentWebhook]);
+  }, [messages, hasSentWebhook, chatTurnstileEnabled, chatTurnstileToken]);
 
   // Handle manual callback request submission
   const handleDirectFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setDirectError('');
     if (directHoneypot) return;
     if (!directName.trim() || !directEmail.trim() || !directPhone.trim()) return;
+    if (chatTurnstileEnabled && !chatTurnstileToken) {
+      setDirectError('Please complete the security check below before submitting.');
+      return;
+    }
 
+    setIsSubmittingDirect(true);
     try {
       const formattedChat = messages.map(m => `${m.isBot ? 'Bot' : 'User'}: ${m.text}`).join('\n');
       const sourceData = getLeadSourceData();
@@ -621,17 +657,31 @@ const Chatbot = ({ isOpen, setIsOpen }: { isOpen: boolean, setIsOpen: (val: bool
         phone: directPhone.trim(),
         message: formattedChat || "Form request without prior chat history.",
         _honeypot: directHoneypot,
+        turnstileToken: chatTurnstileToken,
         ...sourceData
       };
 
-      await fetch('/api/lead', {
+      const response = await fetch('/api/lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
 
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        setDirectError(
+          typeof data?.error === 'string'
+            ? data.error
+            : 'Unable to submit callback request. Please try again.'
+        );
+        setChatTurnstileToken('');
+        setChatTurnstileResetKey((k) => k + 1);
+        return;
+      }
+
       setDirectSubmitted(true);
       setHasSentWebhook(true);
+      setChatTurnstileToken('');
       safeLocalStorageSet('crown_chat_webhook_sent', 'true');
 
       // Add bot message
@@ -646,6 +696,11 @@ const Chatbot = ({ isOpen, setIsOpen }: { isOpen: boolean, setIsOpen: (val: bool
       }, 4000);
     } catch (err) {
       console.error("Error submitting manual callback request:", err);
+      setDirectError('Network error. Please try again.');
+      setChatTurnstileToken('');
+      setChatTurnstileResetKey((k) => k + 1);
+    } finally {
+      setIsSubmittingDirect(false);
     }
   };
 
@@ -765,11 +820,15 @@ const Chatbot = ({ isOpen, setIsOpen }: { isOpen: boolean, setIsOpen: (val: bool
                       required
                       className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-1.5 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#D4AF37]"
                     />
+                    {directError && (
+                      <p className="text-[11px] text-amber-300 font-medium">{directError}</p>
+                    )}
                     <button 
                       type="submit" 
-                      className="w-full bg-[#D4AF37] hover:bg-amber-500 text-[#2A154B] font-bold py-1.5 rounded-lg text-xs transition-colors"
+                      disabled={isSubmittingDirect}
+                      className="w-full bg-[#D4AF37] hover:bg-amber-500 text-[#2A154B] font-bold py-1.5 rounded-lg text-xs transition-colors disabled:opacity-60 cursor-pointer"
                     >
-                      Submit Callback Request
+                      {isSubmittingDirect ? 'Submitting...' : 'Submit Callback Request'}
                     </button>
                   </form>
                 )}
@@ -836,6 +895,23 @@ const Chatbot = ({ isOpen, setIsOpen }: { isOpen: boolean, setIsOpen: (val: bool
                 </div>
               )}
             </div>
+            {!hasSentWebhook && (
+              <div className="px-4 pt-2 bg-white border-t border-gray-100">
+                <TurnstileWidget
+                  action="chat_lead"
+                  theme="light"
+                  size="flexible"
+                  resetKey={chatTurnstileResetKey}
+                  onVerify={(token) => {
+                    setChatTurnstileToken(token);
+                    if (directError) setDirectError('');
+                  }}
+                  onExpire={() => setChatTurnstileToken('')}
+                  onError={() => setChatTurnstileToken('')}
+                  onStatusChange={setChatTurnstileEnabled}
+                />
+              </div>
+            )}
             <form onSubmit={handleSend} className="p-4 bg-white border-t border-gray-100 flex space-x-2">
               <input 
                 type="text" 
@@ -882,6 +958,11 @@ const ExitPopup = () => {
   const [email, setEmail] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileEnabled, setTurnstileEnabled] = useState(false);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   const isExcludedPage =
     location.pathname.startsWith('/contact') ||
@@ -921,16 +1002,22 @@ const ExitPopup = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMessage('');
     if (honeypot) return;
     const cleanFirstName = firstName.trim();
     const cleanEmail = email.trim();
     if (!cleanEmail || !cleanFirstName) return;
+    if (turnstileEnabled && !turnstileToken) {
+      setErrorMessage('Please complete the security verification before continuing.');
+      return;
+    }
     
+    setIsSubmitting(true);
     try {
       safeLocalStorageSet(EXIT_POPUP_STORAGE_KEY, 'true');
       setHasShown(true);
       const sourceData = getLeadSourceData();
-      await fetch('/api/lead', {
+      const response = await fetch('/api/lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
@@ -938,17 +1025,36 @@ const ExitPopup = () => {
           firstName: cleanFirstName, 
           email: cleanEmail, 
           _honeypot: honeypot,
+          turnstileToken,
           ...sourceData 
         }),
       });
       
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        setErrorMessage(
+          typeof data?.error === 'string'
+            ? data.error
+            : 'Unable to submit right now. Please try again.'
+        );
+        setTurnstileToken('');
+        setTurnstileResetKey((k) => k + 1);
+        return;
+      }
+
       setIsSubmitted(true);
+      setTurnstileToken('');
       openSafeExternalResource(HEALTH_CHECK_PDF_URL);
       setTimeout(() => {
         setIsVisible(false);
       }, 3000);
     } catch (error) {
       console.error('Error:', error);
+      setErrorMessage('Network error. Please try again.');
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -1027,8 +1133,29 @@ const ExitPopup = () => {
                     required
                     aria-required="true"
                   />
-                  <button className="w-full bg-primary text-white py-4 rounded-xl font-bold text-lg hover:bg-opacity-90 transition-all">
-                    Get My Health Check
+                  <TurnstileWidget
+                    action="exit_popup"
+                    theme="light"
+                    size="flexible"
+                    resetKey={turnstileResetKey}
+                    onVerify={(token) => {
+                      setTurnstileToken(token);
+                      if (errorMessage) setErrorMessage('');
+                    }}
+                    onExpire={() => setTurnstileToken('')}
+                    onError={() => setTurnstileToken('')}
+                    onStatusChange={setTurnstileEnabled}
+                    className="flex justify-center"
+                  />
+                  {errorMessage && (
+                    <p className="text-red-600 text-xs font-semibold">{errorMessage}</p>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="w-full bg-primary text-white py-4 rounded-xl font-bold text-lg hover:bg-opacity-90 transition-all disabled:opacity-60 cursor-pointer"
+                  >
+                    {isSubmitting ? 'Submitting...' : 'Get My Health Check'}
                   </button>
                 </form>
               )}

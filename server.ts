@@ -185,6 +185,54 @@ function isSafeRelativeRedirect(target: string): boolean {
   return target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/\\');
 }
 
+async function verifyTurnstileToken(
+  token: string,
+  remoteIp?: string
+): Promise<{ ok: boolean; errorCodes?: string[] }> {
+  const secret = (process.env.TURNSTILE_SECRET_KEY || '').trim();
+  if (!secret) {
+    return { ok: true };
+  }
+
+  const trimmedToken = typeof token === 'string' ? token.trim() : '';
+  if (!trimmedToken || trimmedToken.length > 2048) {
+    return { ok: false, errorCodes: ['missing-input-response'] };
+  }
+
+  const body = new URLSearchParams({
+    secret,
+    response: trimmedToken,
+  });
+  if (remoteIp && remoteIp !== 'unknown') {
+    body.set('remoteip', remoteIp);
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body.toString(),
+      signal: controller.signal,
+    });
+
+    if (!verifyRes.ok) {
+      return { ok: false, errorCodes: ['siteverify-http-error'] };
+    }
+
+    const data = (await verifyRes.json()) as { success?: boolean; 'error-codes'?: string[] };
+    return {
+      ok: data?.success === true,
+      errorCodes: Array.isArray(data?.['error-codes']) ? data['error-codes'] : undefined,
+    };
+  } catch {
+    return { ok: false, errorCodes: ['siteverify-network-error'] };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function resolveListenConfig(isProd: boolean): { port: number; host: string } {
   const args = process.argv.slice(2);
   let cliPort: number | undefined;
@@ -232,13 +280,13 @@ function startServer() {
     "default-src 'self'",
     "base-uri 'self'",
     "object-src 'none'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://*.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://*.doubleclick.net https://www.google.com https://www.gstatic.com https://*.crownmoney.com.au https://*.posthog.com https://cdn.oncehub.com https://*.oncehub.com https://paperform.co https://*.paperform.co https://elfsightcdn.com https://*.elfsight.com https://*.elfsightcdn.com https://widget.trustpilot.com https://*.trustpilot.com",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://www.googletagmanager.com https://*.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://*.doubleclick.net https://www.google.com https://www.gstatic.com https://*.crownmoney.com.au https://*.posthog.com https://cdn.oncehub.com https://*.oncehub.com https://paperform.co https://*.paperform.co https://elfsightcdn.com https://*.elfsight.com https://*.elfsightcdn.com https://widget.trustpilot.com https://*.trustpilot.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.oncehub.com https://*.paperform.co https://elfsightcdn.com https://*.elfsight.com https://*.elfsightcdn.com https://widget.trustpilot.com https://*.trustpilot.com",
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https://storage.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com https://elfsightcdn.com https://*.elfsight.com https://*.elfsightcdn.com https://*.oncehub.com",
     isProd ? "connect-src 'self' https: wss:" : "connect-src 'self' https: wss: ws:",
-    "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://www.googletagmanager.com https://*.googletagmanager.com https://td.doubleclick.net https://*.doubleclick.net https://*.crownmoney.com.au https://*.oncehub.com https://go.oncehub.com https://paperform.co https://*.paperform.co https://elfsightcdn.com https://*.elfsight.com https://*.elfsightcdn.com https://widget.trustpilot.com https://*.trustpilot.com",
+    "frame-src 'self' https://challenges.cloudflare.com https://www.youtube.com https://www.youtube-nocookie.com https://www.googletagmanager.com https://*.googletagmanager.com https://td.doubleclick.net https://*.doubleclick.net https://*.crownmoney.com.au https://*.oncehub.com https://go.oncehub.com https://paperform.co https://*.paperform.co https://elfsightcdn.com https://*.elfsight.com https://*.elfsightcdn.com https://widget.trustpilot.com https://*.trustpilot.com",
     ...(isProd
       ? [
           "frame-ancestors 'self' https://crownmoney.com.au https://*.crownmoney.com.au https://*.google.com https://*.googleapis.com https://*.googleusercontent.com",
@@ -347,6 +395,16 @@ function startServer() {
     }
   });
 
+  // Public read-only Turnstile config (never exposes TURNSTILE_SECRET_KEY)
+  app.get('/api/turnstile-config', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const siteKey = (process.env.VITE_TURNSTILE_SITE_KEY || '').trim();
+    return res.status(200).json({
+      enabled: Boolean(siteKey),
+      siteKey,
+    });
+  });
+
   app.post('/api/lead', leadRateLimiter, async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
 
@@ -358,6 +416,17 @@ function startServer() {
     const leadType = req.body?.type as LeadType | undefined;
     if (!leadType || !Object.prototype.hasOwnProperty.call(ZAPIER_WEBHOOKS, leadType)) {
       return res.status(400).json({ error: 'Invalid submission type.' });
+    }
+
+    // Cloudflare Turnstile server-side verification (enforced whenever TURNSTILE_SECRET_KEY is configured)
+    if ((process.env.TURNSTILE_SECRET_KEY || '').trim()) {
+      const turnstileToken = typeof req.body?.turnstileToken === 'string' ? req.body.turnstileToken : '';
+      const verification = await verifyTurnstileToken(turnstileToken, req.ip);
+      if (!verification.ok) {
+        return res.status(403).json({
+          error: 'Please complete the security verification and try again.',
+        });
+      }
     }
 
     const email = sanitizeSingleLine(req.body?.email, 254);

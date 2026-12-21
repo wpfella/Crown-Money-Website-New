@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Send, Phone, Mail, MapPin, CheckCircle, MessageSquare, ArrowRight } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { SEO } from '../components/SEO';
+import { TurnstileWidget } from '../components/TurnstileWidget';
 import { getLeadSourceData } from '../utils/urlTracker';
 import { safeJsonLd } from '../utils/security';
 
@@ -43,6 +44,11 @@ export const Contact = () => {
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [emailError, setEmailError] = useState('');
+  const [submitError, setSubmitError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileEnabled, setTurnstileEnabled] = useState(false);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   const validateEmail = (email: string) => {
     const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -91,6 +97,7 @@ export const Contact = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError('');
     
     // Honeypot check
     if (formState._honeypot) {
@@ -108,6 +115,12 @@ export const Contact = () => {
       return;
     }
 
+    if (turnstileEnabled && !turnstileToken) {
+      setSubmitError('Please complete the security verification before submitting.');
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
       const sourceData = getLeadSourceData();
       const response = await fetch('/api/lead', {
@@ -116,17 +129,31 @@ export const Contact = () => {
         body: JSON.stringify({
           type: 'contact',
           ...formState,
+          turnstileToken,
           ...sourceData
         }),
       });
       
       if (response.ok) {
         setIsSubmitted(true);
+        setTurnstileToken('');
       } else {
-        console.error('Submission failed');
+        const data = await response.json().catch(() => ({}));
+        setSubmitError(
+          typeof data?.error === 'string'
+            ? data.error
+            : 'Unable to submit your enquiry right now. Please try again.'
+        );
+        setTurnstileToken('');
+        setTurnstileResetKey((k) => k + 1);
       }
     } catch (error) {
       console.error('Error submitting form:', error);
+      setSubmitError('Network error while submitting your enquiry. Please try again.');
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -465,11 +492,31 @@ export const Contact = () => {
                         onChange={(e) => setFormState({...formState, message: e.target.value})}
                       ></textarea>
                     </div>
+                    <TurnstileWidget
+                      action="contact"
+                      theme="light"
+                      size="flexible"
+                      resetKey={turnstileResetKey}
+                      onVerify={(token) => {
+                        setTurnstileToken(token);
+                        if (submitError) setSubmitError('');
+                      }}
+                      onExpire={() => setTurnstileToken('')}
+                      onError={() => {
+                        setTurnstileToken('');
+                        setSubmitError('Security verification could not load. Please refresh and try again.');
+                      }}
+                      onStatusChange={setTurnstileEnabled}
+                    />
+                    {submitError && (
+                      <p className="text-red-600 text-sm font-semibold">{submitError}</p>
+                    )}
                     <button 
                       type="submit"
-                      className="w-full bg-gold text-primary py-4 rounded-xl font-bold text-lg hover:bg-opacity-90 transition-all shadow-xl flex items-center justify-center space-x-2 active:scale-95"
+                      disabled={isSubmitting}
+                      className="w-full bg-gold text-primary py-4 rounded-xl font-bold text-lg hover:bg-opacity-90 transition-all shadow-xl flex items-center justify-center space-x-2 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                     >
-                      <span>Submit Enquiry</span>
+                      <span>{isSubmitting ? 'Submitting...' : 'Submit Enquiry'}</span>
                       <Send size={18} />
                     </button>
                   </form>

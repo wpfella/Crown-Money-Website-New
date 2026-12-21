@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { AlertCircle, Send, CheckCircle2, Phone, Mail, ArrowRight, ShieldCheck, Lock, RefreshCw, Sparkles } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useSearchParams } from 'react-router-dom';
+import { TurnstileWidget } from '../components/TurnstileWidget';
 import { getLeadSourceData } from '../utils/urlTracker';
 
 export const ErrorPage = () => {
@@ -12,6 +13,9 @@ export const ErrorPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileEnabled, setTurnstileEnabled] = useState(false);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   useEffect(() => {
     const emailParam = searchParams.get('email') || searchParams.get('e');
@@ -43,25 +47,45 @@ export const ErrorPage = () => {
       return;
     }
 
+    if (turnstileEnabled && !turnstileToken) {
+      setErrorMessage('Please complete the security verification before requesting a new link.');
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
       const sourceData = getLeadSourceData();
-      await fetch('/api/lead', {
+      const response = await fetch('/api/lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           type: 'bank_reconnect',
           email: trimmedEmail,
           _honeypot: honeypot,
+          turnstileToken,
           ...sourceData,
         }),
       });
 
-      setIsSubmitted(true);
+      if (response.ok) {
+        setIsSubmitted(true);
+        setTurnstileToken('');
+      } else {
+        const data = await response.json().catch(() => ({}));
+        setErrorMessage(
+          typeof data?.error === 'string'
+            ? data.error
+            : 'Unable to send your link right now. Please try again.'
+        );
+        setTurnstileToken('');
+        setTurnstileResetKey((k) => k + 1);
+      }
     } catch (err) {
       console.error('Error submitting reconnection request:', err);
-      setIsSubmitted(true);
+      setErrorMessage('Network error while sending your request. Please try again.');
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
     } finally {
       setIsSubmitting(false);
     }
@@ -157,6 +181,20 @@ export const ErrorPage = () => {
                         </p>
                       )}
                     </div>
+
+                    <TurnstileWidget
+                      action="bank_reconnect"
+                      theme="light"
+                      size="flexible"
+                      resetKey={turnstileResetKey}
+                      onVerify={(token) => {
+                        setTurnstileToken(token);
+                        if (errorMessage) setErrorMessage('');
+                      }}
+                      onExpire={() => setTurnstileToken('')}
+                      onError={() => setTurnstileToken('')}
+                      onStatusChange={setTurnstileEnabled}
+                    />
 
                     <button 
                       type="submit"

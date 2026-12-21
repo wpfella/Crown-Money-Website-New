@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CheckCircle, ExternalLink } from 'lucide-react';
+import { TurnstileWidget } from './TurnstileWidget';
 import { getLeadSourceData } from '../utils/urlTracker';
 import { openSafeExternalResource } from '../utils/security';
 
@@ -12,6 +13,9 @@ export const Newsletter = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileEnabled, setTurnstileEnabled] = useState(false);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   const resources = [
     { title: "20 Minutes Financial Health Check", url: "https://storage.googleapis.com/crown_money/Website/Resources/20%20Minutes%20Financial%20Health%20Check.pdf" },
@@ -43,6 +47,11 @@ export const Newsletter = () => {
       return;
     }
 
+    if (turnstileEnabled && !turnstileToken) {
+      setErrorMessage('Please complete the security verification before signing up.');
+      return;
+    }
+
     setIsLoading(true);
     try {
       const sourceData = getLeadSourceData();
@@ -54,19 +63,29 @@ export const Newsletter = () => {
           firstName: firstName.trim(), 
           email: email.trim(),
           _honeypot: honeypot,
+          turnstileToken,
           ...sourceData
         }),
       });
 
       if (response.ok) {
         setIsSubmitted(true);
+        setTurnstileToken('');
         openSafeExternalResource(HEALTH_CHECK_PDF_URL);
       } else {
-        setErrorMessage('Submission failed. Please try again.');
-        console.error('Newsletter signup failed');
+        const data = await response.json().catch(() => ({}));
+        setErrorMessage(
+          typeof data?.error === 'string'
+            ? data.error
+            : 'Submission failed. Please try again.'
+        );
+        setTurnstileToken('');
+        setTurnstileResetKey((k) => k + 1);
       }
     } catch (error) {
       setErrorMessage('An error occurred. Please try again.');
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
       console.error('Error signing up for newsletter:', error);
     } finally {
       setIsLoading(false);
@@ -161,6 +180,19 @@ export const Newsletter = () => {
                       disabled={isLoading}
                     />
                   </div>
+                  <TurnstileWidget
+                    action="newsletter"
+                    theme="light"
+                    resetKey={turnstileResetKey}
+                    onVerify={(token) => {
+                      setTurnstileToken(token);
+                      if (errorMessage) setErrorMessage('');
+                    }}
+                    onExpire={() => setTurnstileToken('')}
+                    onError={() => setTurnstileToken('')}
+                    onStatusChange={setTurnstileEnabled}
+                    className="pt-1"
+                  />
                   {errorMessage && (
                     <p className="text-red-600 text-xs font-bold px-4">{errorMessage}</p>
                   )}
