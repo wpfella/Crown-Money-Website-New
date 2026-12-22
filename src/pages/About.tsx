@@ -99,7 +99,6 @@ export const About = () => {
         { name: "Mathew Wright", role: "Senior Finance Broker", image: "https://storage.googleapis.com/crown_money/Website/About/People/Mat_BW.jpg" },
         { name: "Natalie Holloway", role: "Senior Mortgage Broker", image: "https://storage.googleapis.com/crown_money/Website/About/People/Natalie%20Holloway_BW.png" },
         { name: "Megan Banthorpe", role: "Senior Mortgage Broker", image: "https://storage.googleapis.com/crown_money/Website/About/People/Megan%20Dibenedetto.jpeg" },
-        { name: "Nathaniel Baclaan", role: "Broker Support", image: "https://storage.googleapis.com/crown_money/Website/About/People/nathaniel-baclaan-headshot.jpg" },
         { name: "Karla Castro", role: "Broker Support", image: "https://storage.googleapis.com/crown_money/Website/About/People/karla-castro-headshot.png" },
       ]
     },
